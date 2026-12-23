@@ -33,7 +33,7 @@ let COMO=null,TAB='C',T=null,D=null,V='tablero',CONC='',F0=()=>({region:'',estad
 try{T=sessionStorage.getItem('ce_t')}catch(e){}
 const $=s=>document.querySelector(s),h=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Dentro de Google usa google.script.run. Alojada fuera, llama a la app sin enviar cookies: da igual cuántas cuentas de Google haya abiertas. */
-const SERVIDOR='https://clggqmcycsnpwyazdxrq.supabase.co/functions/v1/api',GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const SERVIDOR='https://clggqmcycsnpwyazdxrq.supabase.co/functions/v1/api?forceFunctionRegion=us-east-2',GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 const pide=(fn,a)=>GAS?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):fetch(SERVIDOR,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify([fn,a])}).catch(()=>{throw new Error('No hay conexión con el servidor. Revisa tu internet. Si estabas guardando, verifica si el dato quedó antes de repetirlo.')}).then(async r=>{let j;try{j=await r.json()}catch(e){throw new Error('El servidor no respondió bien. Intenta de nuevo en un minuto.')}if(j.e)throw new Error(j.e);return j.r});
 const srv=async(fn,...a)=>{busy++;$('#carga').style.display='block';try{return await pide(fn,a)}catch(e){const m=String(e.message||e).replace(/^(Error|Exception): /,'');if(m.includes('SESION')){salir(1);throw new Error('Tu sesión venció. Ingresa de nuevo.')}throw new Error(m)}finally{if(!--busy)$('#carga').style.display='none'}};
 const api=async(a,d)=>{const r=JSON.parse(await srv('apiJ',T,a,JSON.stringify(COMO?{...d,_como:COMO}:d||{})));if(r&&r._ini){D=r._ini;if(r._fic)ACT=r._fic;return r._res}return r};
@@ -369,5 +369,6 @@ async function clic(e){const b=e.target.closest('[data-v],[data-a],[data-ce],[da
 /* Los PDF guardados en Drive se piden al servidor, que revisa el permiso. La carpeta nunca se comparte. */
 document.addEventListener('click',async e=>{const a=e.target.closest('a[href^="pdf:"]');if(!a)return;e.preventDefault();e.stopPropagation();const w=window.open('','_blank');if(w)w.document.write('<title>Abriendo PDF</title><p style="font-family:sans-serif;padding:20px">Abriendo el PDF…</p>');try{const r=await api('verPdf',{id:a.getAttribute('href')}),b=Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0)),u=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));if(w)w.location=u;else{const d=document.createElement('a');d.href=u;d.download=r.nombre;d.click()}setTimeout(()=>URL.revokeObjectURL(u),6e5)}catch(x){if(w)w.close();toast(x.message)}},true);
 preparaD();document.addEventListener('click',clic);document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.k'))clic(e)});
+if(!GAS&&!T)pide('despierta',[]).catch(()=>{});   // deja listo el servidor mientras la persona escribe su correo
 T?cargar().catch(e=>{if(T){if(/temporal/.test(e.message))return cambiaClave(true);login('entrar',e.message)}}):login('entrar');
 </script></body></html>
